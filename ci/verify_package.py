@@ -70,19 +70,19 @@ def verify():
         check(b'Lde/robv/android/xposed/' not in dex, 'Legacy classes or references remain')
         check(b'Lio/github/libxposed/service/XposedProvider;' in dex, 'Framework service provider missing')
         check(b'Lio/github/isxlan0/miappxspace/ModuleStatusProvider;' not in dex, 'Obsolete full-health app provider remains')
-    badging = output(build.TOOLS / 'aapt2.exe', 'dump', 'badging', apk)
+    badging = output(build.sdk_tool('aapt2'), 'dump', 'badging', apk)
     package_name = build.release_metadata()[2]
     check(f"name='{package_name}'" in badging and f"versionCode='{release.version_code}'" in badging
           and f"versionName='{release.version}'" in badging, 'APK version or package mismatch')
     classes = ROOT / 'build/bridge-classes'
-    config = output('javap', '-constants', '-classpath', classes, package_name + '.BuildConfig')
+    config = output(build.java_tool('javap'), '-constants', '-classpath', classes, package_name + '.BuildConfig')
     check(f'VERSION_NAME = "{release.version}"' in config
           and f'VERSION_CODE = {release.version_code}' in config, 'Compiled BuildConfig version mismatch')
-    certs = output(build.TOOLS / 'apksigner.bat', 'verify', '--verbose', '--print-certs', apk)
+    certs = output(build.sdk_tool('apksigner'), 'verify', '--verbose', '--print-certs', apk)
     certificate = re.search(r'certificate SHA-256 digest: ([0-9a-fA-F]+)', certs)
     check(certificate is not None, 'APK certificate not found')
     key = build.signing_key()
-    exported = subprocess.check_output(['keytool', '-exportcert', '-keystore', str(key), '-alias', 'miapp',
+    exported = subprocess.check_output([str(build.java_tool('keytool')), '-exportcert', '-keystore', str(key), '-alias', 'miapp',
                                         '-storepass:env', 'MIAPP_SIGNING_PASSWORD'], cwd=ROOT)
     check(certificate[1].lower() == hashlib.sha256(exported).hexdigest(), 'APK signing certificate changed')
     print(f'Package verified: {archive.name}; versionCode={release.version_code}; signing certificate matches')

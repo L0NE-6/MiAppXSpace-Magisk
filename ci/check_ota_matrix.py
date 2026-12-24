@@ -47,6 +47,14 @@ def run_rom(extraction, classes):
             Path(str(report) + '.layout').unlink(missing_ok=True)
         try:
             arguments = inputs()
+            if arguments is None:
+                # MIUI 14 / HyperOS 1 / 2 ship no libhyper_os_* system libraries:
+                # the module runs Java-only there, so there is nothing to check.
+                log.write_text('N/A: this ROM has no libhyper_os_* libraries; native overlay not used\n', encoding='utf-8')
+                result['checks'][name] = {'status': 'N/A', 'log': log.name,
+                                          'note': 'no libhyper_os_* libraries on this ROM; Java-only'}
+                print(inventory['label'], name, 'N/A', flush=True)
+                return
             command = ['java', '-Xmx1024m', '-cp', str(classes),
                        'io.github.isxlan0.miappxspace.OtaCompatibility', mode,
                        str(report), *map(str, arguments)]
@@ -72,9 +80,12 @@ def run_rom(extraction, classes):
     check('routing-system', 'routing-system', lambda: (file('services.jar'), file('miui-services.jar')))
     check('permissions-framework', 'permissions-framework', lambda: (file('framework.jar'), file('services.jar')))
     def native_inputs():
-        for name in ('libhyper_os_bundle_public.so', 'libhyper_os_bundle_private.dylib.so'):
-            file(name)
-        return file('MiuiHome.apk'), file('libhyper_os_security_public.so').parent
+        try:
+            for name in ('libhyper_os_bundle_public.so', 'libhyper_os_bundle_private.dylib.so'):
+                file(name)
+            return file('MiuiHome.apk'), file('libhyper_os_security_public.so').parent
+        except ValueError:
+            return None
     check('native', 'native', native_inputs)
     props = {}
     for record in inventory['files']:
@@ -87,7 +98,7 @@ def run_rom(extraction, classes):
     result['system_properties'] = props
     abis = props.get('ro.product.cpu.abilist', props.get('ro.system.product.cpu.abilist', ''))
     result['checks']['platform'] = {
-        'status': 'PASS' if props.get('ro.build.version.sdk') == '37' and 'arm64-v8a' in abis.split(',') else 'UNVERIFIED',
+        'status': 'PASS' if props.get('ro.build.version.sdk') in ('33', '34', '35', '36', '37') and 'arm64-v8a' in abis.split(',') else 'UNVERIFIED',
         'sdk': props.get('ro.build.version.sdk'), 'abis': abis}
     write_json(work / 'compatibility.json', result)
     return result
@@ -123,7 +134,7 @@ def main():
         results = list(pool.map(lambda path: run_rom(path, classes), inventories))
     write_json(args.fixtures / 'compatibility.json', [
         json.loads(path.read_text(encoding='utf-8')) for path in sorted(args.fixtures.glob('*/compatibility.json'))])
-    return int(any(check['status'] != 'PASS' for result in results for check in result['checks'].values()))
+    return int(any(check['status'] not in ('PASS', 'N/A') for result in results for check in result['checks'].values()))
 
 
 if __name__ == '__main__':

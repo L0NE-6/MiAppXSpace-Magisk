@@ -2,6 +2,12 @@
 MODDIR=${0%/*}
 . "$MODDIR/status-description.sh"
 miapp_description "✓ 正常运行中"
+if [ ! -d "$MODDIR/system/system_ext/lib64" ]; then
+  # MIUI 14 / HyperOS 1 / 2: no libhyper_os_* libraries, the module runs Java-only.
+  rm -f "$MODDIR/skip_mount"
+  miapp_native_status ready "当前 ROM 无 libhyper_os_*，不使用原生库覆盖"
+  exit 0
+fi
 miapp_native_status starting "正在检查当前 ROM 系统库"
 # Disable mounting until the current ROM generation has been verified. This also
 # protects the next boot when a previous refresh was interrupted.

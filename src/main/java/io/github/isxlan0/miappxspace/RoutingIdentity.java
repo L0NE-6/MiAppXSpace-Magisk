@@ -17,8 +17,15 @@ final class RoutingIdentity {
         }
     };
     static void install(ClassLoader loader)throws Exception{
-        HookReflect.findAndHookMethod("com.android.server.wm.ActivityStarterImpl",loader,"resolveXSpaceIntent",
-            HookReflect.findClass("com.android.server.wm.ActivityStarter$Request",loader),
-            HookReflect.findClass("com.android.server.wm.ActivityTaskSupervisor",loader),scope);
+        try{
+            HookReflect.findAndHookMethod("com.android.server.wm.ActivityStarterImpl",loader,"resolveXSpaceIntent",
+                HookReflect.findClass("com.android.server.wm.ActivityStarter$Request",loader),
+                HookReflect.findClass("com.android.server.wm.ActivityTaskSupervisor",loader),scope);
+        }catch(ClassNotFoundException|NoSuchMethodException older){
+            // MIUI 14 / HyperOS 1 / HyperOS 2 have no ActivityStarterImpl.resolveXSpaceIntent;
+            // RoutingIdentity.user(fallback) then uses the caller argument of the
+            // hooked XSpaceManagerServiceImpl method instead.
+            Hooks.log(ProfileHook.TAG+": ActivityStarterImpl.resolveXSpaceIntent unavailable: "+older);
+        }
     }
 }

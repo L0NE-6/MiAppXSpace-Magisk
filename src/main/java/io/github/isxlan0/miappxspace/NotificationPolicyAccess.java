@@ -27,8 +27,25 @@ final class NotificationPolicyAccess {
             result.putBoolean("granted",granted);
         }else{
             Object zen=HookReflect.getObjectField(service,"mZenModeHelper");
-            Reflect.call(zen,"removeAutomaticZenRules",UserHandle.getUserHandleForUid(user*100000),pkg,3,
-                pkg+"|removeAutomaticZenRules",android.os.Process.SYSTEM_UID);
+            String reason=pkg+"|removeAutomaticZenRules";
+            int systemUid=android.os.Process.SYSTEM_UID;
+            try{
+                // HyperOS 3/4: removeAutomaticZenRules(UserHandle, pkg, 3, reason, uid)
+                Reflect.call(zen,"removeAutomaticZenRules",UserHandle.getUserHandleForUid(user*100000),pkg,3,reason,systemUid);
+            }catch(NoSuchMethodException newer){
+                // Older ZenModeHelper signatures (verified against the ROM bytecode):
+                // HyperOS 2: (pkg, origin, reason, callingUid); MIUI 14: (pkg, reason);
+                // HyperOS 1: (pkg, reason, callingUid, isSystemOrSystemUi).
+                // None of them takes a user handle, so they act on the current user.
+                boolean removed=false;
+                try{Reflect.call(zen,"removeAutomaticZenRules",pkg,3,reason,systemUid);removed=true;}
+                catch(NoSuchMethodException ignored){}
+                if(!removed)try{Reflect.call(zen,"removeAutomaticZenRules",pkg,reason);removed=true;}
+                catch(NoSuchMethodException ignored){}
+                if(!removed)try{Reflect.call(zen,"removeAutomaticZenRules",pkg,reason,systemUid,true);removed=true;}
+                catch(NoSuchMethodException ignored){}
+                if(!removed)throw newer;
+            }
         }
     }
     private static int user(Context context,String pkg)throws Exception{

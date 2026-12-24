@@ -123,7 +123,7 @@ class InstallDiagnosticsTests(unittest.TestCase):
         self.assertIn('Root su: unknown', log)
 
     def test_every_early_abort_preserves_environment(self):
-        for config, error in [({'api': '36'}, '仅适配 SDK 37'),
+        for config, error in [({'api': '32'}, '仅适配 SDK 33-37'),
                               ({'arch': 'x64'}, '仅支持 arm64'),
                               ({'boot': 'false'}, '请在 KernelSU 或 Magisk'),
                               ({'lsp': 'disable'}, 'LSPosed 处于禁用状态'),

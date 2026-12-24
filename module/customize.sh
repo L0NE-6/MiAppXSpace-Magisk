@@ -3,7 +3,7 @@
 miapp_environment
 [ "$BOOTMODE" = true ] || miapp_abort "请在 KernelSU 或 Magisk 管理器中安装。"
 [ "$ARCH" = arm64 ] || miapp_abort "仅支持 arm64。"
-case "$API" in 36|37) ;; *) miapp_abort "仅适配 SDK 36/37(澎湃 OS 3.0 / HyperOS 3.0)。";; esac
+case "$API" in 33|34|35|36|37) ;; *) miapp_abort "仅适配 SDK 33-37(MIUI 14 / 澎湃 OS 1-4)。";; esac
 [ -d /data/adb/modules/zygisk_lsposed ] || miapp_abort "请先安装并启用 LSPosed。"
 [ ! -f /data/adb/modules/zygisk_lsposed/disable ] || miapp_abort "LSPosed 处于禁用状态。"
 [ ! -f /data/adb/modules/zygisk_lsposed/remove ] || miapp_abort "LSPosed 已安排卸载，请先取消卸载。"
@@ -21,14 +21,20 @@ prepare_result=0
 while IFS= read -r prepare_line || [ -n "$prepare_line" ]; do
   miapp_print "$prepare_line"
 done < "$MODPATH/native-prepare.log"
-if [ "$prepare_result" -ne 0 ]; then
+if [ "$prepare_result" -eq 42 ]; then
+  # MIUI 14 / HyperOS 1 / 2 ship no libhyper_os_* system libraries: drop the native
+  # overlay entirely and continue with the Java-only hooks.
+  miapp_print "- 当前 ROM 不含 libhyper_os_* 系统库（MIUI 14 / 澎湃 OS 1/2），跳过原生库覆盖，仅使用 Java Hook。"
+  rm -rf "$MODPATH/system" "$MODPATH/.native-templates" "$MODPATH/.native-prepare" "$MODPATH/native-prepare.log"
+elif [ "$prepare_result" -ne 0 ]; then
   miapp_print "FAIL: preparation process exited with code $prepare_result"
   miapp_abort "自动适配失败（退出码 $prepare_result）。请查看上方具体错误及失败阶段。"
+else
+  rmdir "$MODPATH/.native-prepare/system_ext" "$MODPATH/.native-prepare" || miapp_abort "无法清理临时目录。"
+  miapp_print "- 系统原始库已提取；后续开机自动检查 OTA 变化。"
 fi
 # The private namespace has exited, so no mount can remain on these empty dirs.
-rmdir "$MODPATH/.native-prepare/system_ext" "$MODPATH/.native-prepare" || miapp_abort "无法清理临时目录。"
-miapp_print "- 系统原始库已提取；后续开机自动检查 OTA 变化。"
-miapp_print "- 模块额外增加系统分身数量,使系统最多支持9个分身(系统自带一个+模块提供八个位置:998/997/996/995/994/993/992/991),适配澎湃 OS 3.0(SDK 36/37)。"
+miapp_print "- 模块额外增加系统分身数量,使系统最多支持9个分身(系统自带一个+模块提供八个位置:998/997/996/995/994/993/992/991),适配 SDK 33-37(MIUI 14 / 澎湃 OS 1-4)。"
 miapp_print "- 模块开源地址: https://github.com/isxlan0/MiAppRepeatedlyPass"
 if [ -f "$DATA_DIR/registry.properties" ]; then
   grep -q '^alias\.' "$DATA_DIR/registry.properties" && miapp_abort "请先使用旧版 remove-all 清理包别名实例。"

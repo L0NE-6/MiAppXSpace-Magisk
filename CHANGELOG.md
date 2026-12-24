@@ -2,6 +2,19 @@
 
 最新版本放在最前面。发布新版本时，在顶部增加版本段落，同时提高版本号和 versionCode；更新内容使用 Markdown 编写，小节标题使用三级标题。
 
+## 1.2.9
+versionCode: 10029
+
+旧系统兼容版（MIUI 14 / 澎湃 OS 1 / 澎湃 OS 2）。
+
+- 兼容范围扩到 SDK 33–37（MIUI 14 / 澎湃 OS 1–4）：framework.jar / services.jar / miui-framework.jar / miui-services.jar 追加三代旧 ROM 的实测方法指纹（shape hash）。
+- 可选 Hook 兼容：isHideApp、removeLaunchSecurityProtection、ActivityStarterImpl.resolveXSpaceIntent、SpaAppBridgeActivity、hasInteractAcrossUsersPermission 等在旧 ROM 缺失时自动跳过或回退。
+- resolveXSpaceIntent / resolveActivity 支持 MIUI 14 的 9 参 / 7 参重载；removeAutomaticZenRules 按各 ROM 签名回退；ProfileStartup 在 isUserVisible 缺失时以 isUserUnlocked 为准。
+- 旧 ROM 无 libhyper_os_* 系统库时自动跳过原生库覆盖（纯 Java Hook 模式）；旧 SDK 下 SecurityCoreAdd / SecurityCenter 指纹绑定失败降级不中止。
+- 新增 HyperOS 1 / HyperOS 2 的应用管理列表（management）指纹 profile。
+- CI：OtaHookContracts 将旧 ROM 缺失依赖标为可选；check_ota_matrix 的 platform 接受 SDK 33–37、无原生库时 native 记 N/A；verify_package.py 跨平台。
+- 已知未完成：SecurityCoreAdd 的 security 指纹（60 别名）未适配 → 旧 ROM 上 XSpace 设置页 / 选择器 UI 不生效；MIUI 14 的 management 未适配。详见 docs/适配改造-记录.md。
+
 ## 1.2.8
 versionCode: 10028
 

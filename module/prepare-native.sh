@@ -8,7 +8,9 @@ mounted_ext=0
 finish() {
   result=$?
   trap - EXIT
-  [ "$result" -eq 0 ] || echo "FAIL: $stage (exit=$result)" >&2
+  # 42 = current ROM has no libhyper_os_* libraries (MIUI 14 / HyperOS 1 / 2):
+  # not an error, the module simply runs without the native overlay.
+  [ "$result" -eq 0 ] || [ "$result" -eq 42 ] || echo "FAIL: $stage (exit=$result)" >&2
   if [ "$mounted_ext" = 1 ]; then
     /system/bin/umount "$WORK/system_ext" || result=1
   fi
@@ -17,7 +19,7 @@ finish() {
 trap finish EXIT
 scan_stage() { stage=$1; echo "- [prepare] $stage"; }
 scan_stage "$stage"
-case "$(/system/bin/getprop ro.build.version.sdk)" in 36|37) ;; *) echo "Unsupported Android API (need SDK 36/37, HyperOS 3.0)"; exit 1;; esac
+case "$(/system/bin/getprop ro.build.version.sdk)" in 33|34|35|36|37) ;; *) echo "Unsupported Android API (need SDK 33..37, MIUI 14 / HyperOS 1-4)"; exit 1;; esac
 mkdir -p "$WORK/system_ext"
 scan_stage "mount original system_ext read-only"
 /system/bin/mount -o rprivate none /
@@ -30,6 +32,13 @@ case "$fstype" in
   *) exit 1 ;;
 esac
 mounted_ext=1
+scan_stage "check ROM system libraries"
+if [ ! -f "$WORK/system_ext/lib64/libhyper_os_security_public.so" ] || \
+   [ ! -f "$WORK/system_ext/lib64/libhyper_os_bundle_public.so" ] || \
+   [ ! -f "$WORK/system_ext/lib64/libhyper_os_bundle_private.dylib.so" ]; then
+  echo "SKIP: current ROM has no libhyper_os_* libraries (MIUI 14 / HyperOS 1 / 2); native overlay is not used"
+  exit 42
+fi
 fingerprint() {
   for input in "$@"; do
     digest=$(/system/bin/sha256sum "$input") || return 1

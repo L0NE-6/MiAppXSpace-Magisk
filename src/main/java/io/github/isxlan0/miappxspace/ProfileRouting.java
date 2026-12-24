@@ -44,7 +44,8 @@ final class ProfileRouting {
         if(ManagementIntent.supported(intent)){m.setResult(intent);return;}
         if(intent.hasExtra("android.intent.extra.xspace_userid_selected")){
             intent.removeExtra("android.intent.extra.xspace_resolve_intent_again");
-            Reflect.call(intent,"removeLaunchSecurityProtection");
+            try{Reflect.call(intent,"removeLaunchSecurityProtection");}
+            catch(NoSuchMethodException older){/* MIUI 14 / HyperOS 1 / 2 Intent has no launch protection */}
             prepare(m.thisObject,intent,caller);
             if(CloneSlots.contains(ids,target))relations.remember(calling,caller,pkg,target,android.os.SystemClock.elapsedRealtime());
             m.setResult(intent);
@@ -71,7 +72,7 @@ final class ProfileRouting {
             boolean auth=intent.hasExtra("android.intent.extra.auth_to_call_xspace")&&Boolean.TRUE.equals(Reflect.call(m.thisObject,"checkCallXSpacePermission",calling));
             // Keep privileged OS launches and hidden-app policy; third-party SDKs
             // use the same resolver as every other app, regardless of brand or action.
-            if(auth||Boolean.TRUE.equals(Reflect.call(m.thisObject,"isHideApp",pkg))){m.setResult(intent);return;}
+            if(auth||hidden(m.thisObject,pkg)){m.setResult(intent);return;}
             Intent resolver=(Intent)Reflect.call(m.thisObject,"getResolverActivity",intent,pkg,(Integer)m.args[4],calling);
             resolver.putExtra("io.github.isxlan0.miappxspace.source_user",caller);
             resolver.putExtra(FORCE_ASK,cached==CallingRelations.AMBIGUOUS);
@@ -86,6 +87,12 @@ final class ProfileRouting {
         }else if(targetExtra||callerExtra)m.setResult(intent);
     }
 
+    /** The hidden-app policy method only exists on HyperOS 3/4. */
+    private static boolean hidden(Object manager,String pkg)throws Exception{
+        try{return Boolean.TRUE.equals(Reflect.call(manager,"isHideApp",pkg));}
+        catch(NoSuchMethodException older){return false;}
+    }
+
     static void resolve(HookCallback.Param m)throws Throwable{
         Intent intent=(Intent)m.args[1];if(intent==null)return;
         int target=(Integer)m.args[6],caller=RoutingIdentity.user((Integer)m.args[8]);
@@ -98,7 +105,11 @@ final class ProfileRouting {
         int callingUid=Binder.getCallingUid();long token=Binder.clearCallingIdentity();
         try{
             intent.removeExtra(CACHED);
-            Object info=Reflect.call(m.thisObject,"resolveActivity",intent,m.args[2],m.args[4],m.args[5],m.args[3],cached,callingUid,m.args[9]);
+            // HyperOS 3/4 use the 10-argument resolver and an 8-argument resolveActivity;
+            // MIUI 14 keeps the 9-argument / 7-argument pair (one trailing int fewer).
+            Object info=m.args.length>=10
+                ?Reflect.call(m.thisObject,"resolveActivity",intent,m.args[2],m.args[4],m.args[5],m.args[3],cached,callingUid,m.args[9])
+                :Reflect.call(m.thisObject,"resolveActivity",intent,m.args[2],m.args[4],m.args[5],m.args[3],cached,callingUid);
             m.setResult(info);
         }finally{Binder.restoreCallingIdentity(token);}
     }

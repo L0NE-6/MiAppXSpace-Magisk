@@ -11,6 +11,26 @@ final class OtaHookContracts {
     static void statik(Map<String,Integer> required,String id){required.put("M:"+id,8);}
     static void field(Map<String,Integer> required,String id){required.put("F:"+id,0);}
 
+    /** Dependencies that only exist on HyperOS 3/4. MIUI 14 / HyperOS 1 / 2 hook
+     *  the remaining points conditionally (see PermissionSettingsHooks, RoutingIdentity,
+     *  ProfileRouting and NotificationPolicyAccess). */
+    static Set<String> optional(String mode){
+        Set<String> r=new LinkedHashSet<>();
+        if(mode.equals("permissions-settings")){
+            r.add("M:Lcom/android/settings/spa/SpaAppBridgeActivity;->onCreate(Landroid/os/Bundle;)V");
+            r.add("M:Lcom/android/settings/spa/SpaAppBridgeActivity$Companion;->getDestinationForApp(Ljava/lang/String;Landroid/content/Intent;)Ljava/lang/String;");
+            r.add("M:Lcom/android/settings/applications/AppInfoBase;->hasInteractAcrossUsersFullPermission()Z");
+        }else if(mode.equals("routing-system")){
+            r.add("M:Lcom/android/server/wm/ActivityStarterImpl;->resolveXSpaceIntent(Lcom/android/server/wm/ActivityStarter$Request;Lcom/android/server/wm/ActivityTaskSupervisor;)V");
+            r.add("M:Lcom/miui/server/xspace/XSpaceManagerServiceImpl;->resolveActivity(Landroid/content/Intent;Lcom/android/server/wm/ActivityTaskSupervisor;Ljava/lang/String;ILandroid/app/ProfilerInfo;III)Landroid/content/pm/ActivityInfo;");
+        }else if(mode.equals("permissions-framework")){
+            r.add("F:Lcom/android/server/notification/NotificationManagerService$Stub;->this$0:Lcom/android/server/notification/NotificationManagerService;");
+            r.add("M:Landroid/content/Intent;->removeLaunchSecurityProtection()V");
+            r.add("M:Lcom/android/server/notification/ZenModeHelper;->removeAutomaticZenRules(Landroid/os/UserHandle;Ljava/lang/String;ILjava/lang/String;I)Z");
+        }else throw new IllegalArgumentException("Unknown hook contract group: "+mode);
+        return r;
+    }
+
     static Map<String,Integer> expected(String mode){
         Map<String,Integer> r=new LinkedHashMap<>();
         if(mode.equals("permissions-settings")){
@@ -85,9 +105,14 @@ final class OtaHookContracts {
             need(count>0,"No standard DEX in "+file);
         }
         Set<String> missing=new TreeSet<>(required.keySet());missing.removeAll(seen);
-        need(missing.isEmpty(),"Missing 1.0.8 hook dependencies: "+missing);
+        Set<String> optional=optional(mode);
+        Set<String> hard=new TreeSet<>(missing);hard.removeAll(optional);
+        need(hard.isEmpty(),"Missing 1.0.8 hook dependencies: "+hard);
+        Set<String> absent=new TreeSet<>(missing);absent.retainAll(optional);
+        for(String id:absent)System.out.println("OPTIONAL-MISSING: "+id);
+        report.setProperty("optional.missing",String.join("\n",absent));
         report.setProperty("dependency.count",Integer.toString(required.size()));
         report.setProperty("scope","Exact declared signatures, return/field types and static/instance checks; shapes are evidence, not behavior assertions");
-        System.out.println("PASS: "+mode+" "+required.size()+" dependencies");
+        System.out.println("PASS: "+mode+" "+required.size()+" dependencies"+(absent.isEmpty()?"":" ("+absent.size()+" optional absent)"));
     }
 }

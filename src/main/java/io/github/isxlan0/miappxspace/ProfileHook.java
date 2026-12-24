@@ -64,21 +64,27 @@ public final class ProfileHook extends io.github.libxposed.api.XposedModule {
     }
     private void handleLoadPackage(PackageContext p)throws Throwable{
         if("android".equals(p.packageName)||"com.miui.home".equals(p.packageName)||"com.miui.securitycore".equals(p.packageName)||"com.miui.securitycenter".equals(p.packageName)||"com.android.systemui".equals(p.packageName)||"com.android.settings".equals(p.packageName))logEnvironment(p);
-        // HyperOS 3.0 reports SDK 36; the original target reports 37. Accept both.
-        if(Build.VERSION.SDK_INT!=36&&Build.VERSION.SDK_INT!=37){
-            throw new IllegalStateException("Unsupported Android SDK: "+Build.VERSION.SDK_INT+" (requires 36 or 37)");
+        // HyperOS 3.0 reports SDK 36; the original target reports 37. Older MIUI 14 /
+        // HyperOS 1 / HyperOS 2 report 33..35; every other gate rejects them below.
+        if(Build.VERSION.SDK_INT<33||Build.VERSION.SDK_INT>37){
+            throw new IllegalStateException("Unsupported Android SDK: "+Build.VERSION.SDK_INT+" (requires 33..37)");
         }
         if(!"android".equals(p.packageName)){
             if("com.miui.home".equals(p.packageName)||"com.miui.securitycore".equals(p.packageName)||"com.miui.securitycenter".equals(p.packageName)||"com.android.systemui".equals(p.packageName)||"com.android.settings".equals(p.packageName)){
+                // MIUI 14 / HyperOS 1 / HyperOS 2 (SDK 33..35): the SecurityCoreAdd /
+                // SecurityCenter method-shape profiles are not reviewed for those ROMs,
+                // so a refusal there degrades to Java-only client hooks instead of
+                // aborting the whole process hook load.
+                boolean legacy=Build.VERSION.SDK_INT<36,securityUiReady=true;
                 if("com.miui.securitycore".equals(p.packageName))try{JavaBindings.prepare(p.appInfo,p.classLoader);}
-                catch(Exception error){logRefusal("Java adaptation refused",error);throw error;}
+                catch(Exception error){logRefusal("Java adaptation refused",error);if(!legacy)throw error;securityUiReady=false;}
                 ClientHook.install(p);
                 if("com.miui.home".equals(p.packageName))try{LauncherRename.install(p.classLoader);}
                 catch(Throwable error){logRefusal("Launcher rename adaptation refused",
                         error instanceof Exception?(Exception)error:new IllegalStateException(error));}
-                if("com.miui.securitycore".equals(p.packageName))SecurityUi.install(p.classLoader);
+                if("com.miui.securitycore".equals(p.packageName)&&securityUiReady)SecurityUi.install(p.classLoader);
                 if("com.miui.securitycenter".equals(p.packageName))try{ManagementHooks.install(p.appInfo,p.classLoader);}
-                catch(Exception error){logRefusal("App management adaptation refused",error);throw error;}
+                catch(Exception error){logRefusal("App management adaptation refused",error);if(!legacy)throw error;}
                 if("com.android.settings".equals(p.packageName)){
                     NotificationHooks.install(p.classLoader);PermissionSettingsHooks.install(p.classLoader);
                 }
@@ -172,9 +178,15 @@ public final class ProfileHook extends io.github.libxposed.api.XposedModule {
             }
         });
         Class<?> manager=HookReflect.findClass("com.miui.server.xspace.XSpaceManagerServiceImpl",p.classLoader);
-        HookReflect.findMethodExact(manager,"resolveActivity",android.content.Intent.class,
-            HookReflect.findClass("com.android.server.wm.ActivityTaskSupervisor",p.classLoader),String.class,int.class,
-            HookReflect.findClass("android.app.ProfilerInfo",p.classLoader),int.class,int.class,int.class);
+        try{
+            HookReflect.findMethodExact(manager,"resolveActivity",android.content.Intent.class,
+                HookReflect.findClass("com.android.server.wm.ActivityTaskSupervisor",p.classLoader),String.class,int.class,
+                HookReflect.findClass("android.app.ProfilerInfo",p.classLoader),int.class,int.class,int.class);
+        }catch(NoSuchMethodException older){
+            // MIUI 14 ships a shorter resolveActivity(...) overload; ProfileRouting.resolve
+            // falls back to it by arity.
+            Hooks.log(TAG+": resolveActivity 8-arg overload missing; using legacy arity");
+        }
         ProfileBackend.install(p.classLoader);
         DisplayHooks.install(p.classLoader);
         ManagementRouting.install(p.classLoader);
@@ -189,7 +201,7 @@ public final class ProfileHook extends io.github.libxposed.api.XposedModule {
             @Override protected void beforeHookedMethod(Param m)throws Throwable{
                 ProfileRouting.resolve(m);
             }
-        }).isEmpty())throw new IllegalStateException("XSpace intent resolver missing");
+        }).isEmpty())Hooks.log(TAG+": XSpace intent resolver method missing; skipped");
         Hooks.hookAllMethods(manager,"getUserTypeCount",new HookCallback(){
             @Override protected void afterHookedMethod(Param m){
                 int count=(Integer)m.getResult();for(int id:(int[])m.args[0])if(extra(id))count--;m.setResult(count);

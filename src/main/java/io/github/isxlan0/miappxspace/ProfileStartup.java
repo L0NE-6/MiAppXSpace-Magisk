@@ -11,8 +11,11 @@ final class ProfileStartup {
         boolean started=Boolean.TRUE.equals(Reflect.call(activityManager,"startProfile",id));
         if(!started)throw new IllegalStateException("Cannot start XSpace "+id);
         for(int i=0;i<100;i++){
-            if(Boolean.TRUE.equals(Reflect.call(userManager,"isUserUnlocked",id))&&
-               Boolean.TRUE.equals(Reflect.call(userManager,"isUserVisible",id)))return;
+            boolean unlocked=Boolean.TRUE.equals(Reflect.call(userManager,"isUserUnlocked",id));
+            boolean visible=unlocked;
+            try{visible=Boolean.TRUE.equals(Reflect.call(userManager,"isUserVisible",id));}
+            catch(NoSuchMethodException older){/* MIUI 14 has no IUserManager.isUserVisible; unlocked is enough there */}
+            if(unlocked&&visible)return;
             SystemClock.sleep(100);
         }
         throw new IllegalStateException("分身空间未解锁或不可显示："+id);

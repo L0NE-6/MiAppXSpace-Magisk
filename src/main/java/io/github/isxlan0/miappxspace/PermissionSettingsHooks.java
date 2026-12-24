@@ -29,18 +29,24 @@ final class PermissionSettingsHooks {
                     m.setResult("com.android.settings.applications.appinfo.DrawOverlayDetails");
             }
         });
-        HookReflect.findAndHookMethod("com.android.settings.spa.SpaAppBridgeActivity",loader,"onCreate",Bundle.class,new HookCallback(){
-            @Override protected void beforeHookedMethod(Param m){m.setObjectExtra("previous",spaCaller.get());spaCaller.set((Activity)m.thisObject);}
-            @Override protected void afterHookedMethod(Param m){Activity previous=(Activity)m.getObjectExtra("previous");if(previous==null)spaCaller.remove();else spaCaller.set(previous);}
-        });
-        HookReflect.findAndHookMethod("com.android.settings.spa.SpaAppBridgeActivity$Companion",loader,"getDestinationForApp",String.class,Intent.class,new HookCallback(){
-            @Override protected void afterHookedMethod(Param m)throws Throwable{
-                Activity activity=spaCaller.get();if(activity==null||m.hasThrowable()||m.getResult()==null)return;
-                Intent intent=(Intent)m.args[1];int user=selfManagedUser(activity,intent);if(user<0)return;
-                // Compose permission pages otherwise append UserHandle.myUserId().
-                m.setResult(m.args[0]+"/"+ManagementIntent.packageName(intent)+"/"+user);
-            }
-        });
+        // The Compose SPA bridge only exists on newer Settings (HyperOS 2+); MIUI 14 and
+        // HyperOS 1 use classic preference activities, so these hooks are optional.
+        try{
+            HookReflect.findAndHookMethod("com.android.settings.spa.SpaAppBridgeActivity",loader,"onCreate",Bundle.class,new HookCallback(){
+                @Override protected void beforeHookedMethod(Param m){m.setObjectExtra("previous",spaCaller.get());spaCaller.set((Activity)m.thisObject);}
+                @Override protected void afterHookedMethod(Param m){Activity previous=(Activity)m.getObjectExtra("previous");if(previous==null)spaCaller.remove();else spaCaller.set(previous);}
+            });
+        }catch(ClassNotFoundException|NoSuchMethodException older){Hooks.log(ProfileHook.TAG+": SpaAppBridgeActivity unavailable: "+older);}
+        try{
+            HookReflect.findAndHookMethod("com.android.settings.spa.SpaAppBridgeActivity$Companion",loader,"getDestinationForApp",String.class,Intent.class,new HookCallback(){
+                @Override protected void afterHookedMethod(Param m)throws Throwable{
+                    Activity activity=spaCaller.get();if(activity==null||m.hasThrowable()||m.getResult()==null)return;
+                    Intent intent=(Intent)m.args[1];int user=selfManagedUser(activity,intent);if(user<0)return;
+                    // Compose permission pages otherwise append UserHandle.myUserId().
+                    m.setResult(m.args[0]+"/"+ManagementIntent.packageName(intent)+"/"+user);
+                }
+            });
+        }catch(ClassNotFoundException|NoSuchMethodException older){Hooks.log(ProfileHook.TAG+": SpaAppBridgeActivity.getDestinationForApp unavailable: "+older);}
         Class<?> page=HookReflect.findClass("com.android.settings.applications.AppInfoBase",loader);
         Hooks.hookMethod(HookReflect.findMethodExact(page,"retrieveAppEntry"),new HookCallback(){
             @Override protected void beforeHookedMethod(Param m)throws Throwable{
@@ -61,7 +67,15 @@ final class PermissionSettingsHooks {
                 }
             }
         });
-        Hooks.hookMethod(HookReflect.findMethodExact(page,"hasInteractAcrossUsersFullPermission"),new HookCallback(){
+        // HyperOS 2 names this hasInteractAcrossUsersPermission(); HyperOS 3/4 use
+        // hasInteractAcrossUsersFullPermission(); MIUI 14 / HyperOS 1 have neither.
+        java.lang.reflect.Method permission=null;
+        try{permission=HookReflect.findMethodExact(page,"hasInteractAcrossUsersFullPermission");}
+        catch(NoSuchMethodException newer){
+            try{permission=HookReflect.findMethodExact(page,"hasInteractAcrossUsersPermission");}
+            catch(NoSuchMethodException older){Hooks.log(ProfileHook.TAG+": AppInfoBase cross-user permission check unavailable");}
+        }
+        if(permission!=null)Hooks.hookMethod(permission,new HookCallback(){
             @Override protected void afterHookedMethod(Param m)throws Throwable{
                 if(m.hasThrowable()||Boolean.TRUE.equals(m.getResult()))return;
                 Activity activity=(Activity)Reflect.call(m.thisObject,"getActivity");if(activity==null)return;

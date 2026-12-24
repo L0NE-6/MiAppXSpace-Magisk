@@ -3,12 +3,12 @@
 /.local/
 
 # Local documentation, development tools and tests
-/docs/
 /tools/
 /tests/
 *.md
 !/README.md
 !/CHANGELOG.md
+!/docs/*.md
 
 # Build outputs and caches
 /build/

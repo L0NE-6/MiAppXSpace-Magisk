@@ -21,7 +21,7 @@ final class SecurityUi {
         AccountResetUi.install(loader);
         Hooks.hookMethod(JavaBindings.method("stock.change"),new HookCallback(){
             @Override protected void beforeHookedMethod(Param m)throws Throwable{
-                if(m.args.length!=3||!(m.args[1] instanceof String)||!(m.args[2] instanceof Boolean))return;
+                if(m.args.length<3||!(m.args[1] instanceof String)||!(m.args[2] instanceof Boolean))return;
                 String pkg=(String)m.args[1];boolean enable=(Boolean)m.args[2];
                 int[] ids=ProfileRpc.call("instances",pkg,-1).getIntArray("ids");
                 if(enable&&!CloneSlots.contains(ids,999)){
@@ -155,7 +155,10 @@ final class SecurityUi {
             ResolverDefaults.selected(prefs.getAll(),pkg,key,ask,ids);
         for(int id:ids)if(id==saved){launch(runner,original,outer,id);return;}
         Object builder=JavaBindings.get("resolver.builder",runner);
-        JavaBindings.call("dialog.cancelable",builder,false);JavaBindings.call("dialog.icon",builder);JavaBindings.call("dialog.title",builder,"选择要使用的应用");
+        JavaBindings.call("dialog.cancelable",builder,false);
+        // MIUI 14 exposes only setIconAttribute(int); the no-arg icon() builder call is HyperOS 1+.
+        if(JavaBindings.method("dialog.icon").getParameterCount()==0)JavaBindings.call("dialog.icon",builder);
+        JavaBindings.call("dialog.title",builder,"选择要使用的应用");
         LinearLayout content=new LinearLayout(context);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(context,20),dp(context,6),dp(context,20),dp(context,8));
         CheckBox remember=new CheckBox(context);remember.setText("下次默认选择此项，不再提示");
         LinearLayout list=new LinearLayout(context);list.setOrientation(LinearLayout.VERTICAL);

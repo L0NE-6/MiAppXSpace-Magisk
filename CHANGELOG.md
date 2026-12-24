@@ -2,6 +2,16 @@
 
 最新版本放在最前面。发布新版本时，在顶部增加版本段落，同时提高版本号和 versionCode；更新内容使用 Markdown 编写，小节标题使用三级标题。
 
+## 1.3.0
+versionCode: 10030
+
+旧系统兼容完成版：补齐 SecurityCoreAdd 的 security 指纹（HyperOS 2 / HyperOS 1 / MIUI 14）与 MIUI 14 的 management 指纹。
+
+- 新增 security.2 / security.3 / security.4 三个 profile（SecurityCoreAdd.apk）：HyperOS 2 绑定 69 别名（75 bindings）、HyperOS 1 绑定 67 别名（73 bindings）、MIUI 14 绑定 42 别名（48 bindings）。
+- 新增 MIUI 14 management profile（security.3）：9 别名绑定（packages / load / row.bind / 列表字段）。
+- 代码兼容：SecurityUi 的 stock.change 接受 MIUI 14 的 4 参重载；dialog.icon 仅在无参重载存在时调用（MIUI 14 是 setIconAttribute(int)）；AccountResetUi 在 reset.kind 缺失时跳过；ManagementHooks.moveClones 在 from==to（MIUI 14 单列表）时直接返回。
+- 兼容性检查：MIUI 14 / HyperOS 1 / HyperOS 2 均为 12/13 PASS（native 为 N/A：旧 ROM 无 libhyper_os_*）。
+
 ## 1.2.9
 versionCode: 10029
 

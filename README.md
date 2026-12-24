@@ -31,9 +31,9 @@
 | 系统 | SDK | 静态检查（`ci/check_ota_matrix.py`） |
 | :--- | :---: | :--- |
 | 澎湃 OS 3.0 / 4.0（HyperOS 3/4） | 36 / 37 | 完整支持（上游 + 9 分身定制原有） |
-| 澎湃 OS 2（HyperOS 2） | 35 | 11/13 PASS（缺 SecurityCoreAdd UI 指纹） |
-| 澎湃 OS 1（HyperOS 1） | 34 | 11/13 PASS（缺 SecurityCoreAdd UI 指纹） |
-| MIUI 14 | 33 | 10/13 PASS（缺 SecurityCoreAdd UI 指纹 + 手机管家列表指纹） |
+| 澎湃 OS 2（HyperOS 2） | 35 | 12/13 PASS（`native` N/A：无 libhyper_os_* 原生库） |
+| 澎湃 OS 1（HyperOS 1） | 34 | 12/13 PASS（`native` N/A） |
+| MIUI 14 | 33 | 12/13 PASS（`native` N/A） |
 
 > 全部结论来自仓库自带的 ROM 静态检查，未在真机逐项验证；详见 [docs/适配改造-记录.md](docs/适配改造-记录.md) 与 [docs/兼容性实测-MIUI14-HyperOS1-2.md](docs/兼容性实测-MIUI14-HyperOS1-2.md)。
 
@@ -94,10 +94,11 @@ python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos2 --workers 1
 
 ## ⚠️ 已知限制
 
-- SecurityCoreAdd 的 `security` 指纹（60 别名）未适配旧 ROM → 旧系统上 XSpace 设置页的分身管理 / 重命名、选择器对话框不生效（已降级为只装 ClientHook）；
-- MIUI 14 的 `management`（手机管家应用列表）指纹未适配；
-- 旧 ROM 无 `libhyper_os_*` 原生库 → 桌面徽标 / 标题的 native 补丁不可用，只有 Java 层标签 Hook；
-- MIUI 14 无 `BroadcastReceiver.getSentFromUid` → 改名广播通道不可用。
+- 旧 ROM 无 `libhyper_os_*` 原生库 → 桌面徽标 / 标题的 native 补丁不可用（`native` 检查 N/A），只有 Java 层标签 Hook；
+- MIUI 14 无 `BroadcastReceiver.getSentFromUid` → 改名广播通道不可用（只剩 system_server 写 TSV 的通道）；
+- MIUI 14 的确认删除监听器没有 `reset.kind` 字段 → 模块的「一次删全部分身」增强不生效（原版删除流程照走）；
+- MIUI 14 的 `dialog.icon` 只有 `setIconAttribute(int)` → 选择器对话框不设图标（其余正常）；
+- 所有结论来自 ROM 静态检查，未在真机逐项验证。
 
 ## 🙏 上游与致谢
 

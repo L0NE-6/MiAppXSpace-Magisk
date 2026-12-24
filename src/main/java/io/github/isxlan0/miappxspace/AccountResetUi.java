@@ -27,7 +27,7 @@ final class AccountResetUi {
         });
         Hooks.hookMethod(JavaBindings.method("reset.click"),new HookCallback(){
             @Override protected void beforeHookedMethod(Param m)throws Throwable{
-                if(((Integer)JavaBindings.get("reset.kind",m.thisObject))!=0||!Integer.valueOf(-1).equals(m.args[1]))return;
+                if(!JavaBindings.has("reset.kind")||((Integer)JavaBindings.get("reset.kind",m.thisObject))!=0||!Integer.valueOf(-1).equals(m.args[1]))return;
                 Activity activity=(Activity)JavaBindings.get("reset.activity",m.thisObject);
                 if(!activity.getClass().getName().equals("com.miui.xspace.ui.activity.XSpaceUninstallActivity"))return;
                 m.setResult(null);if(!running.compareAndSet(false,true))return;

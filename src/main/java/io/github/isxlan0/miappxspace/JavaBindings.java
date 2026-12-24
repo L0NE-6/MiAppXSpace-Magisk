@@ -46,6 +46,7 @@ final class JavaBindings {
         // Publish only after the entire scan and every reflection lookup succeeds.
         bindings=scanned;members=Collections.unmodifiableMap(next);
     }
+    static boolean has(String key){return members.containsKey(key);}
     static Method method(String key){AccessibleObject m=members.get(key);need(m instanceof Method,"Missing resolved method: "+key);return (Method)m;}
     static Object call(String key,Object target,Object... args)throws Exception {return method(key).invoke(target,args);}
     static Object get(String key,Object target)throws Exception {AccessibleObject f=members.get(key);need(f instanceof Field,"Missing resolved field: "+key);return ((Field)f).get(target);}

@@ -67,6 +67,8 @@ final class ManagementHooks {
 
     @SuppressWarnings("unchecked")
     static void moveClones(Bindings bindings,Object model,String from,String to)throws Exception{
+        // MIUI 14 has a single personal list: work.* aliases point at the same fields.
+        if(from.equals(to))return;
         List<Object> source=(List<Object>)bindings.get(from,model),target=(List<Object>)bindings.get(to,model);
         SparseArray<Map<String,Object>> byUser=(SparseArray<Map<String,Object>>)bindings.get("byUser",model);
         for(Iterator<Object> it=source.iterator();it.hasNext();){

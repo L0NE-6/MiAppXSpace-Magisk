@@ -15,7 +15,7 @@
 <img src="https://img.shields.io/badge/License-MIT-F472B6?style=for-the-badge" alt="License MIT" />
 <img src="https://img.shields.io/badge/Based%20on-isxlan0%2FMiAppRepeatedlyPass-2088FF?style=for-the-badge&logo=github" alt="Based on upstream" />
 
-[速览](#-30-秒速览) · [能力](#-核心能力) · [原理](#-工作原理) · [兼容性](#-兼容性) · [安装](#-安装) · [结构](#-仓库结构) · [构建](#-本地构建与验证) · [限制](#️-已知限制) · [日志](CHANGELOG.md)
+[速览](#overview) · [能力](#capabilities) · [原理](#how) · [兼容性](#compat) · [安装](#install) · [结构](#structure) · [构建](#build) · [限制](#limits) · [测试](#tests) · [日志](CHANGELOG.md)
 
 </div>
 

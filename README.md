@@ -1,31 +1,127 @@
 <div align="center">
 
+<sub><strong>L0NE-6 · XSPACE SIGNAL</strong></sub>
+
 # 🧩 MiApp XSpace · 9 分身模块
 
 **小米 / 澎湃 OS 系统级应用多开（libxposed API 102）· 最多 9 个分身 · 自定义分身名 · SDK 33–37**
 
-<img src="https://img.shields.io/badge/Android-13%20%E2%80%93%2017%20(SDK%2033%E2%80%9337)-3DDC84?style=for-the-badge&logo=android&logoColor=white" />
-<img src="https://img.shields.io/badge/libxposed-API%20102-7C4DFF?style=for-the-badge" />
-<img src="https://img.shields.io/badge/Root-Magisk%20%7C%20KernelSU-00AF9A?style=for-the-badge" />
-<img src="https://img.shields.io/badge/Arch-arm64--v8a-FF6F00?style=for-the-badge" />
-<img src="https://img.shields.io/badge/License-MIT-F472B6?style=for-the-badge" />
-<img src="https://img.shields.io/badge/Based%20on-isxlan0%2FMiAppRepeatedlyPass-2088FF?style=for-the-badge&logo=github" />
+> 当前版本：**v1.3.0**（2026-12-24） · 基于上游 [isxlan0/MiAppRepeatedlyPass](https://github.com/isxlan0/MiAppRepeatedlyPass) 的 9 分身定制版
 
-[📱 兼容性](#-兼容性) · [📥 安装](#-安装) · [🗂 仓库结构](#-仓库结构) · [🛠 本地构建与验证](#-本地构建与验证) · [🔬 ROM 兼容性检查](#-rom-兼容性检查) · [⚠️ 已知限制](#️-已知限制)
+<img src="https://img.shields.io/badge/Android-13%20%E2%80%93%2017%20(SDK%2033%E2%80%9337)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 13-17" />
+<img src="https://img.shields.io/badge/libxposed-API%20102-7C4DFF?style=for-the-badge" alt="libxposed API 102" />
+<img src="https://img.shields.io/badge/Root-Magisk%20%7C%20KernelSU-00AF9A?style=for-the-badge" alt="Magisk / KernelSU" />
+<img src="https://img.shields.io/badge/Arch-arm64-v8a-FF6F00?style=for-the-badge" alt="Arch arm64-v8a" />
+<img src="https://img.shields.io/badge/License-MIT-F472B6?style=for-the-badge" alt="License MIT" />
+<img src="https://img.shields.io/badge/Based%20on-isxlan0%2FMiAppRepeatedlyPass-2088FF?style=for-the-badge&logo=github" alt="Based on upstream" />
+
+[速览](#-30-秒速览) · [能力](#-核心能力) · [原理](#-工作原理) · [兼容性](#-兼容性) · [安装](#-安装) · [结构](#-仓库结构) · [构建](#-本地构建与验证) · [限制](#️-已知限制) · [日志](CHANGELOG.md)
 
 </div>
 
 ---
 
+<a id="overview"></a>
+## ✨ 30 秒速览
+
+| 维度 | 说明 |
+| :--- | :--- |
+| **做什么** | 把小米 / 澎湃 OS 自带的「应用双开」从 1 个分身（user 999）扩到 **9 个**（999 + 998…991，连同主应用共 10 份），并支持自定义分身名称。 |
+| **原理** | Android 原生 `CLONE` profile（`android.os.usertype.profile.CLONE`）+ libxposed API 102 Hook：system_server、桌面、安全核心、手机管家、设置、SystemUI。 |
+| **输入** | KernelSU / Magisk 刷入模块 ZIP；LSPosed 启用模块并勾选 6 个作用域。 |
+| **输出** | 系统「应用双开」页面可创建 / 管理 9 个分身；桌面显示「应用 2 … 应用 10」；支持重命名。 |
+| **兼容** | Android 13–17（SDK 33–37）：MIUI 14 / 澎湃 OS 1 / 2 静态检查 **12/13 PASS**（`native` N/A）；澎湃 OS 3/4 完整支持。 |
+| **成功判据** | `ci/check_ota_matrix.py` 全 PASS；真机创建分身、启动路由、改名生效。 |
+
 ## ✨ 这是什么
 
-把小米 / 澎湃 OS 自带的「应用双开」从 1 个分身（user 999）扩到 **9 个**（999 + 998…991，连主应用共 10 份）：
+把小米 / 澎湃 OS 自带的「应用双开」从 1 个分身扩到 **9 个**，并补上旧系统（MIUI 14 / 澎湃 OS 1 / 2）的兼容适配：
 
-- 基于 Android 原生 `CLONE` profile（`android.os.usertype.profile.CLONE`），保留原包名和签名，各分身独立用户空间与数据；
+- 基于 Android 原生 `CLONE` profile，保留原包名和签名，各分身独立用户空间与数据；
 - Xposed（libxposed API 102）Hook `system_server` / 系统桌面 / 安全核心组件 / 手机管家 / 设置 / SystemUI；
 - 通过系统「应用双开」页面创建和管理，支持**自定义分身名称**；
-- 基于上游 [isxlan0/MiAppRepeatedlyPass](https://github.com/isxlan0/MiAppRepeatedlyPass)（作者 Xiao Lan）的 9 分身定制版，本仓库在其之上补齐了旧系统（MIUI 14 / 澎湃 OS 1 / 2）的兼容适配。
+- 本仓库基于上游 [isxlan0/MiAppRepeatedlyPass](https://github.com/isxlan0/MiAppRepeatedlyPass)（作者 Xiao Lan）的 9 分身定制版，在其之上补齐旧系统指纹与兼容层。
 
+<a id="capabilities"></a>
+## 🚀 核心能力
+
+| 能力 | 说明 |
+| :--- | :--- |
+| 🧬 **9 分身** | 系统 999 + 模块 998…991，固定槽位不重排；`CloneSlots` / `CloneRegistry` 统一管理 |
+| 🛡️ **配额与分配** | Hook `UserTypeDetails.getMaxAllowed*` 把配额提到 9；`createUserInternalUnchecked` 只放行受控的保留 ID（`pending.*` + `0x800000` flag） |
+| 🧭 **启动路由** | `XSpaceManagerServiceImpl.checkXSpaceControl` / `resolveXSpaceIntent` 接管分身选择器；`XSpaceUserHandle.canCrossUser` 放行跨分身跳转 |
+| 🏷️ **图标与标题** | `ClientHook` / `DisplayHooks` 给分身改标签、去角标、改任务标题；`LauncherRename` + `CustomNames` 支持自定义名称（桌面 TSV + 广播） |
+| 🧩 **安全核心 UI** | `SecurityUi` 在「应用双开」页面接入 9 个分身的管理入口、重命名对话框、选择器对话框（SecurityCoreAdd 指纹 profile） |
+| 📋 **手机管家列表** | `ManagementHooks` 在「应用管理」里显示分身应用（SecurityCenter 指纹 profile） |
+| 🔔 **设置权限 / 通知** | `PermissionSettingsHooks` / `NotificationHooks` 让分身页的权限、通知、勿扰规则按分身用户生效 |
+| 🧱 **系统库转发** | 澎湃 OS 3/4 上由 `prepare-system` 提取 ROM 的 `libhyper_os_*` 并挂载转发库；旧 ROM 无这些库时自动跳过（纯 Java Hook 模式） |
+| 🧪 **静态回归** | `ci/check_ota_matrix.py` 用生产同款指纹规则对 ROM 做静态兼容检查；`ci/verify_package.py` 校验包结构 / 版本 / 签名 |
+
+<a id="how"></a>
+## 🧠 工作原理
+
+```mermaid
+flowchart LR
+    subgraph UI["系统界面"]
+        U1["安全核心 · XSpace 设置页 / 选择器"]
+        U2["手机管家 · 应用列表"]
+        U3["设置 · 权限 / 通知"]
+        U4["桌面 · 图标标题 / 改名"]
+    end
+
+    subgraph HOOK["libxposed API 102 Hook"]
+        SU["SecurityUi"]
+        MH["ManagementHooks"]
+        SH["PermissionSettingsHooks / NotificationHooks"]
+        PH["ProfileHook · system_server<br/>配额 9 · 保留 ID · 路由"]
+        PB["ProfileBackend · IUserManager 扩展事务"]
+        DH["DisplayHooks / ClientHook<br/>标签 · 图标 · 任务标题"]
+        LR["LauncherRename · 桌面<br/>改名广播 → TSV"]
+    end
+
+    REG[("clones.properties<br/>/data/system/miapp_xspace")]
+    UMS["UserManagerService<br/>CLONE profile 999 + 998…991"]
+    CLI["bin/miapp · ProfileControl<br/>create / remove / rename"]
+
+    U1 --> SU
+    U2 --> MH
+    U3 --> SH
+    U4 --> LR
+    SU -->|ProfileRpc| PB
+    MH -->|ProfileRpc| PB
+    SH -->|ProfileRpc| PB
+    PB --> REG
+    PB --> UMS
+    PH --> UMS
+    PH --> REG
+    PH --> DH
+    DH --> U4
+    LR --> U4
+    CLI --> REG
+    CLI --> UMS
+```
+
+1. 系统「应用双开」页面 / `bin/miapp` 发起创建 → `ProfileControl` 向 `UserManagerService` 请求保留 ID（`pending.*` 写入 `clones.properties`）。
+2. `ProfileHook` 在 `createUserInternalUnchecked` 里校验 `pending.*` 并给 flags 打上 `0x800000`，`checkAndGetXSpaceUserId` 返回目标 ID。
+3. `UserManagerService` 创建真正的 `CLONE` profile（999 / 998…991），随后 `installExistingPackageAsUser` 安装应用并 `startProfile` 启动。
+4. 桌面 / 设置 / 安全核心进程的 `ClientHook` / `DisplayHooks` 把分身标签改为「应用 2…10」，`LauncherRename` 处理改名广播。
+5. 启动分身应用时 `XSpaceManagerServiceImpl` 的 `checkXSpaceControl` / `resolveXSpaceIntent` 被 Hook，弹出分身选择器并带上目标用户。
+6. 澎湃 OS 3/4 另有 `prepare-system` 提取 ROM 的 `libhyper_os_*` 并挂载转发库（`security_badge` / `dart_badge` / `runtime_titles`）；旧 ROM 无这些库时跳过。
+
+### 创建分身流程
+
+```mermaid
+flowchart LR
+    A["「应用双开」点击创建"] --> B["SecurityUi / ProfileRpc<br/>add 请求"]
+    B --> C["ProfileControl.create<br/>create-user --user-type CLONE"]
+    C --> D["ProfileHook · createUserInternalUnchecked<br/>校验 pending.* → 放行保留 ID"]
+    D --> E["UserManagerService<br/>创建 CLONE profile 998"]
+    E --> F["installExistingPackageAsUser<br/>安装应用到该用户"]
+    F --> G["ProfileStartup.boot<br/>startProfile → isUserUnlocked"]
+    G --> H["桌面 / 选择器出现「应用 3」"]
+```
+
+<a id="compat"></a>
 ## 📱 兼容性
 
 | 系统 | SDK | 静态检查（`ci/check_ota_matrix.py`） |
@@ -37,6 +133,7 @@
 
 > 全部结论来自仓库自带的 ROM 静态检查，未在真机逐项验证；详见 [docs/适配改造-记录.md](docs/适配改造-记录.md) 与 [docs/兼容性实测-MIUI14-HyperOS1-2.md](docs/兼容性实测-MIUI14-HyperOS1-2.md)。
 
+<a id="install"></a>
 ## 📥 安装
 
 1. 下载 [Releases](../../releases) 里的 `MiAppXSpace-<版本>.zip`（或按下面「本地构建」自行生成 `dist/MiAppXSpace-<版本>.zip`）；
@@ -48,7 +145,8 @@
 
 > ⚠️ 覆盖安装注意：不同构建的签名证书可能不同（本仓库自构建使用 `.local/signing.p12` 自动生成的本地证书），签名不一致时先卸载旧 `bridge.apk` 再刷入。
 
-## 🗂 仓库结构
+<a id="structure"></a>
+## 📦 仓库结构
 
 ```
 miappxspace-magisk/
@@ -61,13 +159,14 @@ miappxspace-magisk/
 │   ├── main/resources/      ← libxposed 模块元数据（module.prop、scope.list、java_init.list）
 │   └── native/              ← C++：系统库转发（prepare-system、security_badge、dart_badge、runtime_titles）
 ├── ci/                      ← 静态检查与回归（check_ota_matrix、OtaCompatibility、OtaHookContracts、verify_package …）
-├── docs/                    ← 兼容性实测与改造记录
+├── docs/                    ← 兼容性实测、改造记录、OTA 列表样例
 ├── build.py / build_native.py / prepare_dependencies.py / release_metadata.py
 ├── extract_ota_file.py      ← 从完整卡刷包按需提取 ROM 文件（HTTP Range，不刷机）
 ├── CHANGELOG.md / LICENSE
 └── .github/workflows/ci.yml ← 单元测试
 ```
 
+<a id="build"></a>
 ## 🛠 本地构建与验证
 
 依赖：Python 3、JDK 21、Android SDK（build-tools 36.0.0 / platform android-36）、NDK r27d。
@@ -84,7 +183,7 @@ python3 -m unittest discover -s ci -p 'test_*.py' -v
 
 ```sh
 # 1) 从完整卡刷包按需提取目标文件（需要 dump.erofs 1.8.3+，支持 --cat）
-python3 ci/audit_ota_matrix.py --list build/ota-list-hyperos2.txt --output build/ota-hyperos2 \
+python3 ci/audit_ota_matrix.py --list docs/ota-list-hyperos2.txt --output build/ota-hyperos2 \
   --dump-erofs /path/to/dump.erofs --workers 1 --max-download-mib 1024
 # 2) 用生产同款识别规则跑静态兼容检查
 python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos2 --workers 1
@@ -92,6 +191,7 @@ python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos2 --workers 1
 
 列表文件每行 `<label> <完整卡刷包 URL>`；无 `libhyper_os_*` 原生库的旧 ROM，`native` 检查记 N/A（纯 Java Hook 模式）。
 
+<a id="limits"></a>
 ## ⚠️ 已知限制
 
 - 旧 ROM 无 `libhyper_os_*` 原生库 → 桌面徽标 / 标题的 native 补丁不可用（`native` 检查 N/A），只有 Java 层标签 Hook；
@@ -99,6 +199,33 @@ python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos2 --workers 1
 - MIUI 14 的确认删除监听器没有 `reset.kind` 字段 → 模块的「一次删全部分身」增强不生效（原版删除流程照走）；
 - MIUI 14 的 `dialog.icon` 只有 `setIconAttribute(int)` → 选择器对话框不设图标（其余正常）；
 - 所有结论来自 ROM 静态检查，未在真机逐项验证。
+
+<a id="tests"></a>
+## 🧪 测试与验证基线
+
+| 验证项 | 命令 | 结果 |
+| :--- | :--- | :--- |
+| 单元测试 | `python3 -m unittest discover -s ci -p 'test_*.py'` | 37 tests OK（1 skipped） |
+| 包完整性 / 版本 / 签名 | `python3 ci/verify_package.py` | PASS（`Package verified`） |
+| MIUI 14 静态兼容 | `python3 ci/check_ota_matrix.py --fixtures build/ota-miui14 --workers 1` | 12/13 PASS（`native` N/A），exit 0 |
+| HyperOS 1 静态兼容 | `python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos1 --workers 1` | 12/13 PASS（`native` N/A），exit 0 |
+| HyperOS 2 静态兼容 | `python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos2 --workers 1` | 12/13 PASS（`native` N/A），exit 0 |
+
+> 兼容性检查的数据来自官方完整卡刷包：用 `ci/audit_ota_matrix.py` 按需提取 framework / services / miui-* / SecurityCoreAdd / SecurityCenter / MiuiHome / Settings / build.prop，再用生产同款指纹规则做静态匹配。
+
+## 💬 反馈与贡献
+
+- 问题反馈：提 [Issue](../../issues)（请附机型、系统版本、模块版本、LSPosed 版本、复现步骤）。
+- 上游问题：先确认是上游问题还是本定制版问题，再决定去 [上游 Issues](https://github.com/isxlan0/MiAppRepeatedlyPass/issues) 反馈。
+- 兼容性适配：新增机型 / 系统版本时，按 [docs/适配改造-记录.md](docs/适配改造-记录.md) 的流程跑 ROM 静态检查并补指纹 profile。
+
+## 📝 更新日志
+
+完整记录见 [CHANGELOG.md](CHANGELOG.md)。最新：
+
+- **v1.3.0**：补齐旧系统 security / management 指纹（HyperOS 2 / HyperOS 1 / MIUI 14）
+- **v1.2.9**：旧系统兼容层（SDK 33–37 门禁、可选 Hook 兼容、无原生库跳过）
+- **v1.2.8**：9 分身源码同步 + 997 起闪退修复 + 澎湃 OS 3.0 适配
 
 ## 🙏 上游与致谢
 

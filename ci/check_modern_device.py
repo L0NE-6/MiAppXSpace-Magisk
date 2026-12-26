@@ -55,7 +55,7 @@ def main():
         assert result.strip()=='✓ 正常运行中',result
         assert 'Unable to find app for caller' not in result,result
         description=shell(f'cat {remote}/module/module.prop')
-        assert '[✓ 正常运行中]' in description and 'Github:isxlan0/MiAppRepeatedlyPass' in description,description
+        assert '[✓ 正常运行中]' in description and 'Github:L0NE-6/MiAppXSpace-Magisk' in description,description
         shell(f'touch {remote}/module/skip_mount')
         error=shell(health)
         assert '系统库异常' in error and '正常运行中' not in error,error

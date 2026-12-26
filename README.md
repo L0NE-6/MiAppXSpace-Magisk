@@ -6,7 +6,8 @@
 
 **小米 / 澎湃 OS 系统级应用多开（libxposed API 102）· 最多 9 个分身 · 自定义分身名 · SDK 33–37**
 
-> 当前版本：**v1.3.0**（2026-12-24） · 基于上游 [isxlan0/MiAppRepeatedlyPass](https://github.com/isxlan0/MiAppRepeatedlyPass) 的 9 分身定制版
+> 当前版本：**v1.3.1**（2026-12-26） · 基于上游 [isxlan0/MiAppRepeatedlyPass](https://github.com/isxlan0/MiAppRepeatedlyPass) 的 9 分身定制版
+> 维护者：**单走一个6**（[L0NE-6](https://github.com/L0NE-6)）
 
 <img src="https://img.shields.io/badge/Android-13%20%E2%80%93%2017%20(SDK%2033%E2%80%9337)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 13-17" />
 <img src="https://img.shields.io/badge/libxposed-API%20102-7C4DFF?style=for-the-badge" alt="libxposed API 102" />
@@ -40,7 +41,7 @@
 - 基于 Android 原生 `CLONE` profile，保留原包名和签名，各分身独立用户空间与数据；
 - Xposed（libxposed API 102）Hook `system_server` / 系统桌面 / 安全核心组件 / 手机管家 / 设置 / SystemUI；
 - 通过系统「应用双开」页面创建和管理，支持**自定义分身名称**；
-- 本仓库基于上游 [isxlan0/MiAppRepeatedlyPass](https://github.com/isxlan0/MiAppRepeatedlyPass)（作者 Xiao Lan）的 9 分身定制版，在其之上补齐旧系统指纹与兼容层。
+- 本仓库由单走一个6（[L0NE-6](https://github.com/L0NE-6)）维护，基于上游 [isxlan0/MiAppRepeatedlyPass](https://github.com/isxlan0/MiAppRepeatedlyPass)（作者 Xiao Lan）的 9 分身定制版，在其之上补齐旧系统指纹与兼容层。
 
 <a id="capabilities"></a>
 ## 🚀 核心能力
@@ -129,7 +130,8 @@ flowchart LR
 | 澎湃 OS 3.0 / 4.0（HyperOS 3/4） | 36 / 37 | 完整支持（上游 + 9 分身定制原有） |
 | 澎湃 OS 2（HyperOS 2） | 35 | 12/13 PASS（`native` N/A：无 libhyper_os_* 原生库） |
 | 澎湃 OS 1（HyperOS 1） | 34 | 12/13 PASS（`native` N/A） |
-| MIUI 14 | 33 | 12/13 PASS（`native` N/A） |
+| MIUI 14（fuxi · 小米 13 V14.0.32.0） | 33 | 12/13 PASS（`native` N/A） |
+| MIUI 14（star · 小米 11 Ultra V14.0.11.0） | 33 | 12/13 PASS（`native` N/A） |
 
 > 全部结论来自仓库自带的 ROM 静态检查，未在真机逐项验证；详见 [docs/适配改造-记录.md](docs/适配改造-记录.md) 与 [docs/兼容性实测-MIUI14-HyperOS1-2.md](docs/兼容性实测-MIUI14-HyperOS1-2.md)。
 
@@ -208,6 +210,7 @@ python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos2 --workers 1
 | 单元测试 | `python3 -m unittest discover -s ci -p 'test_*.py'` | 37 tests OK（1 skipped） |
 | 包完整性 / 版本 / 签名 | `python3 ci/verify_package.py` | PASS（`Package verified`） |
 | MIUI 14 静态兼容 | `python3 ci/check_ota_matrix.py --fixtures build/ota-miui14 --workers 1` | 12/13 PASS（`native` N/A），exit 0 |
+| 小米 11 Ultra (star) MIUI 14 静态兼容 | `python3 ci/check_ota_matrix.py --fixtures build/ota-miui14-star --workers 1` | 12/13 PASS（`native` N/A），exit 0 |
 | HyperOS 1 静态兼容 | `python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos1 --workers 1` | 12/13 PASS（`native` N/A），exit 0 |
 | HyperOS 2 静态兼容 | `python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos2 --workers 1` | 12/13 PASS（`native` N/A），exit 0 |
 
@@ -223,6 +226,7 @@ python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos2 --workers 1
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)。最新：
 
+- **v1.3.1**：适配小米 11 Ultra（star）MIUI 14 14.0.11（Issue #1）；作者/维护者信息改为单走一个6
 - **v1.3.0**：补齐旧系统 security / management 指纹（HyperOS 2 / HyperOS 1 / MIUI 14）
 - **v1.2.9**：旧系统兼容层（SDK 33–37 门禁、可选 Hook 兼容、无原生库跳过）
 - **v1.2.8**：9 分身源码同步 + 997 起闪退修复 + 澎湃 OS 3.0 适配

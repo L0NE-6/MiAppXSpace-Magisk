@@ -115,7 +115,7 @@ public final class MainActivity extends Activity {
     private void renderAbout() {
         LinearLayout project = card("关于模块");
         text(project, AppInfo.DESCRIPTION, 16, ink, false);
-        text(project, "版本 " + BuildConfig.VERSION_NAME + "（" + BuildConfig.VERSION_CODE + "）\n作者 Xiao Lan / isxlan0\n模块 ID miapp_xspace\n包名 " + getPackageName(), 14, muted, false);
+        text(project, "版本 " + BuildConfig.VERSION_NAME + "（" + BuildConfig.VERSION_CODE + "）\n作者 单走一个6\n基于 isxlan0 / Xiao Lan 的 MiAppRepeatedlyPass\n模块 ID miapp_xspace\n包名 " + getPackageName(), 14, muted, false);
         text(project, "模块开源地址：\n" + AppInfo.SOURCE, 14, accent, false).setTextIsSelectable(true);
         link(project, "在 GitHub 查看源码", AppInfo.SOURCE);
         link(project, "反馈问题", AppInfo.SOURCE + "/issues");

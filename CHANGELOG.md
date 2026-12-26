@@ -2,6 +2,18 @@
 
 最新版本放在最前面。发布新版本时，在顶部增加版本段落，同时提高版本号和 versionCode；更新内容使用 Markdown 编写，小节标题使用三级标题。
 
+## 1.3.1
+versionCode: 10031
+
+修复 Issue #1：小米 11 Ultra（star）MIUI 14 14.0.11 适配；模块作者信息更新为单走一个6。
+
+- 新增 star（小米 11 Ultra）MIUI 14 14.0.11 适配：
+  - miui-services.jar：`XSpaceManagerServiceImpl.checkXSpaceControl` 追加 star 的 shape hash（该版本用字段 PACKAGE_ALIPAY 判断支付宝，与 fuxi 14.0.32 语义相同、hash 不同）。
+  - 新增 `security.5` profile（star SecurityCoreAdd.apk，29 methods / 42 aliases / 48 bindings）。
+  - 新增 star 的 management profile（`security.4`，9 aliases）。
+- 作者/维护者信息更新为 **单走一个6**（GitHub L0NE-6）：module.prop author、模块描述、关于页、致谢（保留 isxlan0 上游署名）、README、LICENSE（保留原版权声明并追加新行）。
+- 兼容性检查：star / fuxi / HyperOS 1 / HyperOS 2 均为 12/13 PASS（native 为 N/A）。
+
 ## 1.3.0
 versionCode: 10030
 
@@ -11,6 +23,7 @@ versionCode: 10030
 - 新增 MIUI 14 management profile（security.3）：9 别名绑定（packages / load / row.bind / 列表字段）。
 - 代码兼容：SecurityUi 的 stock.change 接受 MIUI 14 的 4 参重载；dialog.icon 仅在无参重载存在时调用（MIUI 14 是 setIconAttribute(int)）；AccountResetUi 在 reset.kind 缺失时跳过；ManagementHooks.moveClones 在 from==to（MIUI 14 单列表）时直接返回。
 - 兼容性检查：MIUI 14 / HyperOS 1 / HyperOS 2 均为 12/13 PASS（native 为 N/A：旧 ROM 无 libhyper_os_*）。
+- 维护说明：本仓库由单走一个6（[L0NE-6](https://github.com/L0NE-6)）维护，基于 isxlan0 上游。
 
 ## 1.2.9
 versionCode: 10029

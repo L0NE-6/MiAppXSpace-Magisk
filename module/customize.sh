@@ -35,7 +35,7 @@ else
 fi
 # The private namespace has exited, so no mount can remain on these empty dirs.
 miapp_print "- 模块额外增加系统分身数量,使系统最多支持9个分身(系统自带一个+模块提供八个位置:998/997/996/995/994/993/992/991),适配 SDK 33-37(MIUI 14 / 澎湃 OS 1-4)。"
-miapp_print "- 模块开源地址: https://github.com/isxlan0/MiAppRepeatedlyPass"
+miapp_print "- 模块开源地址: https://github.com/L0NE-6/MiAppXSpace-Magisk"
 if [ -f "$DATA_DIR/registry.properties" ]; then
   grep -q '^alias\.' "$DATA_DIR/registry.properties" && miapp_abort "请先使用旧版 remove-all 清理包别名实例。"
 fi

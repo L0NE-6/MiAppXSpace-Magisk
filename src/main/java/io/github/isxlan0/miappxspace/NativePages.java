@@ -41,6 +41,11 @@ final class NativePages {
         catch(NoSuchMethodException missing){value=cls.getConstructor(Context.class,android.util.AttributeSet.class).newInstance(c,null);}
         Reflect.call(value,"setKey",key);Reflect.call(value,"setTitle",title);Reflect.call(value,"setPersistent",false);return value;
     }
+    /** Some MIUI 14 builds (e.g. star 14.0.11) ship only the androidx PreferenceCategory. */
+    static Object category(Context c,String key,String title)throws Exception{
+        try{return pref(c,"miuix.preference.PreferenceCategory",key,title);}
+        catch(ClassNotFoundException missing){return pref(c,"androidx.preference.PreferenceCategory",key,title);}
+    }
     interface Change{boolean run(Object value)throws Exception;}
     static void listener(Object pref,String setter,Change change)throws Exception{
         Method found=null;for(Method method:pref.getClass().getMethods())if(method.getName().equals(setter)){found=method;break;}
@@ -65,11 +70,11 @@ final class NativePages {
             Reflect.call(checkbox,"setTitle","系统分身");Reflect.call(checkbox,"setSummary","使用系统提供分身,用户ID999,应用位ID为2");
             Reflect.call(checkbox,"setOrder",0);Reflect.call(personal,"setOrder",20);
         }
-        Object category=pref(c,"miuix.preference.PreferenceCategory","miapp.instances",selected<0?"应用分身":"分身管理");
+        Object category=category(c,"miapp.instances",selected<0?"应用分身":"分身管理");
         Reflect.call(category,"setOrder",10);JavaBindings.call("pref.add",screen,category);
         HookReflect.setAdditionalInstanceField(fragment,"miapp.page",category);
         if(selected<0){
-            Object note=pref(c,"miuix.preference.PreferenceCategory","miapp.limit","最多创建 9 个分身(系统提供1个+模块额外提供8个)");Reflect.call(note,"setOrder",11);JavaBindings.call("pref.add",screen,note);
+            Object note=category(c,"miapp.limit","最多创建 9 个分身(系统提供1个+模块额外提供8个)");Reflect.call(note,"setOrder",11);JavaBindings.call("pref.add",screen,note);
             Object defaults=pref(c,"miuix.preference.DropDownPreference","miapp.default","默认打开应用");
             JavaBindings.call("pref.add",personal,defaults);HookReflect.setAdditionalInstanceField(fragment,"miapp.default",defaults);
             // Preserve WeChat/QQ's native payment/login/share rows; unknown apps use a general default row.

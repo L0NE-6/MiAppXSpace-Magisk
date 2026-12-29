@@ -2,6 +2,14 @@
 
 最新版本放在最前面。发布新版本时，在顶部增加版本段落，同时提高版本号和 versionCode；更新内容使用 Markdown 编写，小节标题使用三级标题。
 
+## 1.3.2
+versionCode: 10032
+
+修复 Issue #2：小米 11 Ultra（star）MIUI 14 14.0.11 上 UI Hook 失败（`ClassNotFoundException: miuix.preference.PreferenceCategory`）。
+
+- `NativePages` 的「应用分身」分类 / 「最多创建 9 个分身」提示改用 `category()` 助手：先尝试 `miuix.preference.PreferenceCategory`，不存在时回退 `androidx.preference.PreferenceCategory`（star 的 SecurityCoreAdd 只有 androidx 版）。
+- 兼容性检查结果不变：star / fuxi / HyperOS 1 / HyperOS 2 均 12/13 PASS。
+
 ## 1.3.1
 versionCode: 10031
 

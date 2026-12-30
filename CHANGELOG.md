@@ -2,6 +2,15 @@
 
 最新版本放在最前面。发布新版本时，在顶部增加版本段落，同时提高版本号和 versionCode；更新内容使用 Markdown 编写，小节标题使用三级标题。
 
+## 1.3.3
+versionCode: 10033
+
+修复 Issue #3：小米 11 Ultra（star）MIUI 14 14.0.11 上创建分身报 `ServiceSpecificException code 6（Cannot add more profiles of type CLONE）`。
+
+- 原因：MIUI 14 的 UserManagerService 配额检查走 `canAddMoreProfilesToUser -> getRemainingCreatableProfileCount -> getMaxUsersOfTypePerParent`，而全系统上限 `UserManager.getMaxSupportedUsers()` 默认 4（0+999 占 2 后只剩 2 个用户名额）。
+- 修复：ProfileHook 追加配额兜底 Hook：`getMaxUsersOfTypePerParent`（两个重载）/ `getRemainingCreatableProfileCount` / `canAddMoreProfilesToUser` / `canAddMoreUsersOfType` 对 CLONE 类型返回 9 / true；`UserManager.getMaxSupportedUsers()` 提升到 `LIMIT+1`（10）。
+- 兼容性检查：star / fuxi / HyperOS 1 / HyperOS 2 仍 12/13 PASS（native N/A）。
+
 ## 1.3.2
 versionCode: 10032
 

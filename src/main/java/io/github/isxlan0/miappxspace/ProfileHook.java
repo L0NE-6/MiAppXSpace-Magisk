@@ -132,6 +132,44 @@ public final class ProfileHook extends io.github.libxposed.api.XposedModule {
             }
         };
         if(Hooks.hookAllMethods(details,"getMaxAllowed",quota).isEmpty()||Hooks.hookAllMethods(details,"getMaxAllowedPerParent",quota).isEmpty())throw new IllegalStateException("CLONE quota methods missing");
+        // MIUI 14: UserManagerService's own helpers (used by createUserInternalUnchecked ->
+        // canAddMoreProfilesToUser -> getRemainingCreatableProfileCount) and the global
+        // UserManager.getMaxSupportedUsers() cap (default 4) also gate clone creation.
+        // Lift them for the CLONE type so 999+998..991 (10 users with owner) can exist.
+        HookCallback quotaByType=new HookCallback(){
+            private boolean isClone(Param m)throws Exception{
+                if(m.args.length!=1)return false;
+                Object arg=m.args[0];
+                if(arg instanceof String)return CloneRegistry.TYPE.equals(arg);
+                try{return arg!=null&&CloneRegistry.TYPE.equals(Reflect.call(arg,"getName"));}catch(Throwable ignored){return false;}
+            }
+            @Override protected void afterHookedMethod(Param m)throws Throwable{
+                if(isClone(m))m.setResult(CloneRegistry.LIMIT);
+            }
+        };
+        Hooks.hookAllMethods(ums,"getMaxUsersOfTypePerParent",quotaByType);
+        Hooks.hookAllMethods(ums,"getRemainingCreatableProfileCount",quotaByType);
+        HookCallback quotaYes=new HookCallback(){
+            @Override protected void afterHookedMethod(Param m)throws Throwable{
+                if(m.args.length>0&&m.args[0] instanceof String&&CloneRegistry.TYPE.equals(m.args[0]))m.setResult(Boolean.TRUE);
+            }
+        };
+        Hooks.hookAllMethods(ums,"canAddMoreProfilesToUser",quotaYes);
+        Hooks.hookAllMethods(ums,"canAddMoreUsersOfType",quotaYes);
+        Hooks.hookAllMethods(HookReflect.findClass("android.os.UserManager",p.classLoader),"getMaxSupportedUsers",new HookCallback(){
+            @Override protected void afterHookedMethod(Param m)throws Throwable{
+                int current=m.getResult() instanceof Integer?(Integer)m.getResult():0;
+                if(current<CloneRegistry.LIMIT+1)m.setResult(CloneRegistry.LIMIT+1);
+            }
+        });
+        try{
+            Object types=HookReflect.getObjectField(ums,"mUserTypes");
+            Object cloneType=Reflect.call(types,"get",CloneRegistry.TYPE);
+            if(cloneType!=null){
+                HookReflect.field(cloneType.getClass(),"mMaxAllowedPerParent").setInt(cloneType,CloneRegistry.LIMIT);
+                HookReflect.field(cloneType.getClass(),"mMaxAllowed").setInt(cloneType,CloneRegistry.LIMIT);
+            }
+        }catch(Throwable error){Hooks.log(TAG+": cannot raise CLONE quota fields: "+error);}
         // Only a root request matching the protected registry may select a reserved ID.
         // Hook exactly the reviewed signature selected from this ROM, including trailing parameters.
         Hooks.hookMethod(creation,new HookCallback(){

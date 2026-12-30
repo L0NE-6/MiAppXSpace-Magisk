@@ -6,7 +6,7 @@
 
 **小米 / 澎湃 OS 系统级应用多开（libxposed API 102）· 最多 9 个分身 · 自定义分身名 · SDK 33–37**
 
-> 当前版本：**v1.3.2**（2026-12-29） · 基于上游 [isxlan0/MiAppRepeatedlyPass](https://github.com/isxlan0/MiAppRepeatedlyPass) 的 9 分身定制版
+> 当前版本：**v1.3.3**（2026-12-29） · 基于上游 [isxlan0/MiAppRepeatedlyPass](https://github.com/isxlan0/MiAppRepeatedlyPass) 的 9 分身定制版
 > 维护者：**单走一个6**（[L0NE-6](https://github.com/L0NE-6)）
 
 <img src="https://img.shields.io/badge/Android-13%20%E2%80%93%2017%20(SDK%2033%E2%80%9337)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 13-17" />
@@ -226,6 +226,7 @@ python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos2 --workers 1
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)。最新：
 
+- **v1.3.3**：修复 star MIUI 14 14.0.11 的 CLONE 配额限制（Issue #3）：追加配额兜底 Hook、提升 getMaxSupportedUsers
 - **v1.3.2**：修复 star MIUI 14 14.0.11 的 PreferenceCategory 回退（Issue #2）
 - **v1.3.1**：适配小米 11 Ultra（star）MIUI 14 14.0.11（Issue #1）；作者/维护者信息改为单走一个6
 - **v1.3.0**：补齐旧系统 security / management 指纹（HyperOS 2 / HyperOS 1 / MIUI 14）

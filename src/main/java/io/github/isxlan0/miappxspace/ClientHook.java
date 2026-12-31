@@ -37,6 +37,8 @@ final class ClientHook {
                 if(id==999||ProfileRpc.extra(id))m.setResult(m.args[0]);
             }
         });
+        if("com.miui.home".equals(p.packageName))try{LauncherUninstall.install(p.classLoader);}
+        catch(Throwable error){Hooks.log(ProfileHook.TAG+": launcher uninstall hooks unavailable: "+error);}
         Hooks.log(ProfileHook.TAG+": client hooks ready "+p.packageName+"/"+p.processName);
     }
 }

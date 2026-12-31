@@ -6,7 +6,7 @@
 
 **小米 / 澎湃 OS 系统级应用多开（libxposed API 102）· 最多 9 个分身 · 自定义分身名 · SDK 33–37**
 
-> 当前版本：**v1.3.3**（2026-12-29） · 基于上游 [isxlan0/MiAppRepeatedlyPass](https://github.com/isxlan0/MiAppRepeatedlyPass) 的 9 分身定制版
+> 当前版本：**v1.3.4**（2026-12-31） · 基于上游 [isxlan0/MiAppRepeatedlyPass](https://github.com/isxlan0/MiAppRepeatedlyPass) 的 9 分身定制版
 > 维护者：**单走一个6**（[L0NE-6](https://github.com/L0NE-6)）
 
 <img src="https://img.shields.io/badge/Android-13%20%E2%80%93%2017%20(SDK%2033%E2%80%9337)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 13-17" />
@@ -132,6 +132,7 @@ flowchart LR
 | 澎湃 OS 1（HyperOS 1） | 34 | 12/13 PASS（`native` N/A） |
 | MIUI 14（fuxi · 小米 13 V14.0.32.0） | 33 | 12/13 PASS（`native` N/A） |
 | MIUI 14（star · 小米 11 Ultra V14.0.11.0） | 33 | 12/13 PASS（`native` N/A） |
+| HyperOS 1（cmi · 小米 10 Pro OS1.0.9.0.TJACNXM） | 33 | 12/13 PASS（`native` N/A） |
 
 > 全部结论来自仓库自带的 ROM 静态检查，未在真机逐项验证；详见 [docs/适配改造-记录.md](docs/适配改造-记录.md) 与 [docs/兼容性实测-MIUI14-HyperOS1-2.md](docs/兼容性实测-MIUI14-HyperOS1-2.md)。
 
@@ -211,6 +212,7 @@ python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos2 --workers 1
 | 包完整性 / 版本 / 签名 | `python3 ci/verify_package.py` | PASS（`Package verified`） |
 | MIUI 14 静态兼容 | `python3 ci/check_ota_matrix.py --fixtures build/ota-miui14 --workers 1` | 12/13 PASS（`native` N/A），exit 0 |
 | 小米 11 Ultra (star) MIUI 14 静态兼容 | `python3 ci/check_ota_matrix.py --fixtures build/ota-miui14-star --workers 1` | 12/13 PASS（`native` N/A），exit 0 |
+| 小米 10 Pro (cmi) HyperOS 1 静态兼容 | `python3 ci/check_ota_matrix.py --fixtures build/ota-cmi --workers 1` | 12/13 PASS（`native` N/A），exit 0 |
 | HyperOS 1 静态兼容 | `python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos1 --workers 1` | 12/13 PASS（`native` N/A），exit 0 |
 | HyperOS 2 静态兼容 | `python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos2 --workers 1` | 12/13 PASS（`native` N/A），exit 0 |
 
@@ -226,6 +228,7 @@ python3 ci/check_ota_matrix.py --fixtures build/ota-hyperos2 --workers 1
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)。最新：
 
+- **v1.3.4**：修复桌面卸载 extra 分身删错 user（Issue #4）；适配小米 10 Pro (cmi) HyperOS 1（Issue #5）
 - **v1.3.3**：修复 star MIUI 14 14.0.11 的 CLONE 配额限制（Issue #3）：追加配额兜底 Hook、提升 getMaxSupportedUsers
 - **v1.3.2**：修复 star MIUI 14 14.0.11 的 PreferenceCategory 回退（Issue #2）
 - **v1.3.1**：适配小米 11 Ultra（star）MIUI 14 14.0.11（Issue #1）；作者/维护者信息改为单走一个6

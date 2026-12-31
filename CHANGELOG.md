@@ -2,6 +2,15 @@
 
 最新版本放在最前面。发布新版本时，在顶部增加版本段落，同时提高版本号和 versionCode；更新内容使用 Markdown 编写，小节标题使用三级标题。
 
+## 1.3.4
+versionCode: 10034
+
+修复 Issue #4（桌面卸载删错分身）与 Issue #5（小米 10 Pro / cmi 适配）。
+
+- Issue #4：com.miui.home 新增 LauncherUninstall：桌面卸载 extra 分身（998..991）时改走 `deletePackageAsUser(..., id, 4)`，只删该 user 的包，不再误删 999；999 图标与 user 0 原始图标（连带删 999）行为不变。ProfileBackend 的 instances 增加 registry 自愈：`app.<id>.<pkg>` 对应包已卸载时自动清掉。
+- Issue #5：新增小米 10 Pro（cmi）OS1.0.9.0.TJACNXM 适配：miui-framework.jar `MiuiSettings$XSpace.getSettingAppType` 与 miui-services.jar `XSpaceManagerServiceImpl.checkXSpaceControl` 追加 shape hash；新增 security.6（41 aliases / 47 bindings）与 management security.5（9 bindings）；NativePages 增加 pref.clear 兜底（cmi 的 PreferenceGroup 被 R8 裁掉 removeAll，改用 pref.count/get/remove 循环清理）。
+- 兼容性检查：cmi / star / fuxi / HyperOS 1 / HyperOS 2 均 12/13 PASS（native N/A）。
+
 ## 1.3.3
 versionCode: 10033
 

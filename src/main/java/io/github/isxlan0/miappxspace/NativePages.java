@@ -46,6 +46,15 @@ final class NativePages {
         try{return pref(c,"miuix.preference.PreferenceCategory",key,title);}
         catch(ClassNotFoundException missing){return pref(c,"androidx.preference.PreferenceCategory",key,title);}
     }
+    /** Some R8-trimmed MIUI 14 builds lack PreferenceGroup.removeAll(); clear by index instead. */
+    static void clear(Object group)throws Exception{
+        if(JavaBindings.has("pref.clear")){JavaBindings.call("pref.clear",group);return;}
+        int count=(Integer)JavaBindings.call("pref.count",group);
+        for(int i=count-1;i>=0;i--){
+            Object child=JavaBindings.call("pref.get",group,i);
+            if(child!=null)JavaBindings.call("pref.remove",group,child);
+        }
+    }
     interface Change{boolean run(Object value)throws Exception;}
     static void listener(Object pref,String setter,Change change)throws Exception{
         Method found=null;for(Method method:pref.getClass().getMethods())if(method.getName().equals(setter)){found=method;break;}
@@ -65,7 +74,7 @@ final class NativePages {
         Object screen=Reflect.call(fragment,"getPreferenceScreen");
         Object checkbox=Reflect.call(fragment,"findPreference","checkbox"),personal=Reflect.call(fragment,"findPreference","xspace_setting");
         int selected=activity.getIntent().getIntExtra(USER,-1);
-        if(selected>=0){JavaBindings.call("pref.clear",screen);}
+        if(selected>=0){clear(screen);}
         else{
             Reflect.call(checkbox,"setTitle","系统分身");Reflect.call(checkbox,"setSummary","使用系统提供分身,用户ID999,应用位ID为2");
             Reflect.call(checkbox,"setOrder",0);Reflect.call(personal,"setOrder",20);
@@ -118,7 +127,7 @@ final class NativePages {
         int[] ids=instances.getIntArray("ids");if(ids==null)ids=new int[0];
         Bundle names=instances.getBundle("names");
         CharSequence label=c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(pkg,0));
-        Object category=HookReflect.getAdditionalInstanceField(fragment,"miapp.page");JavaBindings.call("pref.clear",category);
+        Object category=HookReflect.getAdditionalInstanceField(fragment,"miapp.page");clear(category);
         if(selected>=0){
             String display=CloneSlots.display(names,label,selected);
             try{android.widget.TextView title=(android.widget.TextView)activity.findViewById(JavaBindings.resource("id/name"));

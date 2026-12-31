@@ -115,6 +115,16 @@ final class ProfileBackend {
         if("reset".equals(op)){ProfileReset.remove(p);out.putBoolean("complete",true);return;}
         if(pkg==null||!Registry.PACKAGE.matcher(pkg).matches())throw new IllegalArgumentException("Invalid package");
         if("instances".equals(op)){
+            boolean cleaned=false;
+            for(int user:CloneSlots.USERS){
+                if(user==CloneSlots.STOCK)continue;
+                String key="app."+user+"."+pkg;
+                if(p.getProperty(key)==null||installed(pkg,user))continue;
+                // The desktop uninstaller deletes a clone without the module RPC;
+                // drop only the stale installation marker and keep name/space keys.
+                p.remove(key);cleaned=true;
+            }
+            if(cleaned)CloneRegistry.write(p);
             out.putIntArray("ids",instances(pkg,p));
             Bundle names=new Bundle();
             for(String key:p.stringPropertyNames()){
